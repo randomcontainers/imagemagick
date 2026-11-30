@@ -93,22 +93,24 @@ test:
     fi
     test "$(magick text.png -format '%wx%h %[fx:standard_deviation>0]' info:)" = '80x40 1'
   - |
-    magick -list policy > policy.txt
-    grep -Fq 'Path: /usr/local/etc/ImageMagick-7/policy.xml' policy.txt
-    grep -Fq 'pattern: @*' policy.txt
-    grep -Fq 'pattern: {MSL}' policy.txt
+    # Since ImageMagick 7.1.2-36, -list policy leaves out policies without a
+    # name attribute, which is all of ours, so check the installed file.
+    policy=/usr/local/etc/ImageMagick-7/policy.xml
     # PS, EPS, PDF and SVG must stay usable for the Ghostscript default image,
     # and resource limits would cap what -limit can set.
-    if grep -Eq 'Policy: (Coder|Delegate|Resource)' policy.txt || grep -Eiq 'pattern: .*(PS|PDF|SVG)' policy.txt; then
-      cat policy.txt >&2
+    if ! grep -Fq 'pattern="@*"' "$policy" || ! grep -Fq 'pattern="{MSL}"' "$policy" ||
+      grep -Eiq 'domain="(coder|delegate|resource)"|pattern="[^"]*(ps|pdf|svg)' "$policy"; then
+      cat "$policy" >&2
       exit 1
     fi
+    # Only this file blocks @ reads, so the refusal also shows that ImageMagick
+    # loads it.
     echo secret > secret.txt
     if magick label:@secret.txt indirect.png 2> indirect.err; then
       echo "indirect read was allowed" >&2
       exit 1
     fi
-    grep -q 'not authorized' indirect.err
+    grep -q 'not authorized' indirect.err || { cat indirect.err >&2; exit 1; }
 examples:
   - title: Convert an image to WebP
     command: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/randomcontainers/imagemagick input.png -quality 80 output.webp
