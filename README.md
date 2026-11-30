@@ -92,7 +92,7 @@ ImageMagick reads its security policy from `/usr/local/etc/ImageMagick-7/policy.
 - Indirect reads are blocked. `@file` arguments such as `label:@notes.txt`, or `@files.txt` to read a list of input names, fail with `not authorized`. Put the text or the file names on the command line instead.
 - The MSL coder (ImageMagick Scripting Language) is disabled.
 
-PDF, PostScript, EPS and SVG stay enabled, and ImageMagick starts Ghostscript with `-dSAFER`. Print the active policy with `magick -list policy`.
+PDF, PostScript, EPS and SVG stay enabled, and ImageMagick starts Ghostscript with `-dSAFER`. To print the policy in an image, run `docker run --rm --entrypoint cat ghcr.io/randomcontainers/imagemagick /usr/local/etc/ImageMagick-7/policy.xml`.
 
 If you convert files from untrusted sources, for example uploads in a web service, mount a stricter policy over the default. ImageMagick publishes a [`websafe` policy](https://github.com/ImageMagick/ImageMagick/blob/main/config/policy-websafe.xml) that allows only common web formats and sets resource limits; [the security policy guide](https://imagemagick.org/script/security-policy.php) explains the options.
 
