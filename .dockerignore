@@ -1,4 +1,5 @@
 *
+!patches
 !policy.xml
 !runtime-deps.alpine
 !runtime-deps.ubuntu

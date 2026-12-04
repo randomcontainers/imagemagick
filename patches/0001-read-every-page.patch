@@ -1,0 +1,47 @@
+From c691d614f6991a7b4b2e64ee6231bd12ed6e8c6d Mon Sep 17 00:00:00 2001
+From: Cristy <urban-warrior@imagemagick.org>
+Date: Fri, 20 Nov 2026 10:34:53 -0500
+Subject: [PATCH] https://github.com/ImageMagick/ImageMagick/issues/9124
+
+---
+ coders/pdf.c | 1 +
+ coders/ps.c  | 1 +
+ coders/xps.c | 1 +
+ 3 files changed, 3 insertions(+)
+
+diff --git a/coders/pdf.c b/coders/pdf.c
+index e0b7b7c750a..bf7d3f1b69c 100644
+--- a/coders/pdf.c
++++ b/coders/pdf.c
+@@ -648,6 +648,7 @@ static Image *ReadPDFImage(const ImageInfo *image_info,ExceptionInfo *exception)
+   (void) CopyMagickString(filename,read_info->filename,MagickPathExtent);
+   (void) AcquireUniqueFilename(filename);
+   (void) RelinquishUniqueFileResource(filename);
++  ConcatenateMagickString(filename,"%d",MagickPathExtent);
+   (void) FormatLocaleString(command,MagickPathExtent,
+     GetDelegateCommands(delegate_info),
+     read_info->antialias != MagickFalse ? 4 : 1,
+diff --git a/coders/ps.c b/coders/ps.c
+index 9932e4d2100..72c7ba0b830 100644
+--- a/coders/ps.c
++++ b/coders/ps.c
+@@ -814,6 +814,7 @@ static Image *ReadPSImage(const ImageInfo *image_info,ExceptionInfo *exception)
+   (void) CopyMagickString(filename,read_info->filename,MagickPathExtent);
+   (void) AcquireUniqueFilename(filename);
+   (void) RelinquishUniqueFileResource(filename);
++  ConcatenateMagickString(filename,"%d",MagickPathExtent);
+   (void) FormatLocaleString(command,MagickPathExtent,
+     GetDelegateCommands(delegate_info),
+     read_info->antialias != MagickFalse ? 4 : 1,
+diff --git a/coders/xps.c b/coders/xps.c
+index 2aa5bdac2ff..4f1cd54263f 100644
+--- a/coders/xps.c
++++ b/coders/xps.c
+@@ -303,6 +303,7 @@ static Image *ReadXPSImage(const ImageInfo *image_info,ExceptionInfo *exception)
+     }
+   (void) AcquireUniqueFilename(read_info->filename);
+   (void) RelinquishUniqueFileResource(read_info->filename);
++  (void) ConcatenateMagickString(read_info->filename,"%d",MagickPathExtent);
+   (void) CopyMagickString(filename,read_info->filename,MagickPathExtent);
+   (void) FormatLocaleString(command,MagickPathExtent,
+     GetDelegateCommands(delegate_info),
