@@ -50,6 +50,14 @@ Not included: X11 (`display`, `animate` and `import` exit with an error), librsv
 
 Text drawn with `label:`, `caption:`, `-annotate` or SVG uses DejaVu Sans unless you pick a font. Helvetica and the SVG family `sans-serif` map to DejaVu Sans, Times-Roman and `serif` to DejaVu Serif, and Courier and `monospace` to DejaVu Sans Mono, each with a bold form. `magick -list font` shows every font by name. To use another font, pass its file, for example `-font /work/fonts/Inter.ttf`, or install more font packages in an image built on `slim`.
 
+## Changes to ImageMagick
+
+The images are built from the ImageMagick release with the patches in [`patches/`](patches) applied. Each one is an upstream commit that is not in a release yet, kept as upstream published it:
+
+- [`0001-read-every-page.patch`](patches/0001-read-every-page.patch), from commit [c691d614f6](https://github.com/ImageMagick/ImageMagick/commit/c691d614f6991a7b4b2e64ee6231bd12ed6e8c6d): ImageMagick 7.1.2-36 reads only the first page of a multi-page PDF, PostScript or XPS file ([issue 9124](https://github.com/ImageMagick/ImageMagick/issues/9124)).
+
+When a release includes a patch, the build skips it and the patch is removed from this repository. The image keeps a copy of each applied patch in `/usr/local/share/randomcontainers/imagemagick/patches/` and lists them in `buildinfo`.
+
 ## Default or slim
 
 Use the default image (`latest`) for general work: it also reads PDF, PostScript and EPS files, with no extra setup. `slim` has ImageMagick and the libraries it needs, without Ghostscript; use it to build your own image, or when you only work with raster formats and SVG. The default images of [ExifTool](https://github.com/randomcontainers/exiftool) and [jpegoptim](https://github.com/randomcontainers/jpegoptim) include the `slim` build.
@@ -189,13 +197,13 @@ The `LIBDE265_*` and `LIBHEIF_*` values are the `version` and `sha256` of the `e
 
 ## Licenses
 
-ImageMagick is distributed under the [ImageMagick License](https://imagemagick.org/license/) (SPDX `ImageMagick`). Its license and notice files are in `/usr/local/share/randomcontainers/imagemagick/licenses/`.
+ImageMagick is distributed under the [ImageMagick License](https://imagemagick.org/license/) (SPDX `ImageMagick`). Its license and notice files are in `/usr/local/share/randomcontainers/imagemagick/licenses/`. Section 4 of the license asks that changed files carry a notice saying so: `CHANGES.ImageMagick` in the same directory lists the source files the patches change, and each patch names the upstream commit it comes from.
 
 libheif and libde265 are licensed under the GNU Lesser General Public License, version 3 or later (LGPL-3.0-or-later), so the image's license label is `ImageMagick AND LGPL-3.0-or-later`. Their license files are `COPYING.libheif` and `COPYING.libde265` in the same directory. The libraries and fonts from Ubuntu or Alpine keep their own licenses, for example LGPL for LibRaw, BSD-2-Clause for aom and dav1d, and the DejaVu font license. The SBOM lists them.
 
 The corresponding source for each image:
 
-- ImageMagick, libheif and libde265: every ImageMagick version has a GitHub release in this repository, named `v<version>`, with the exact `ImageMagick-<version>.tar.xz` and the libheif and libde265 archives that were compiled. The build applies no patches. It only replaces ImageMagick's font map, `config/type-dejavu.xml.in`, with [the copy in this repository](type-dejavu.xml.in). `/usr/local/share/randomcontainers/imagemagick/source` lists that release and the download URLs of the three archives. When libheif or libde265 is updated, the release also keeps the archive of the earlier version.
+- ImageMagick, libheif and libde265: every ImageMagick version has a GitHub release in this repository, named `v<version>`, with the exact `ImageMagick-<version>.tar.xz` and the libheif and libde265 archives that were compiled. The build applies the patches described in [Changes to ImageMagick](#changes-to-imagemagick) and replaces ImageMagick's font map, `config/type-dejavu.xml.in`, with [the copy in this repository](type-dejavu.xml.in). `/usr/local/share/randomcontainers/imagemagick/source` lists that release and the download URLs of the three archives. When libheif or libde265 is updated, the release also keeps the archive of the earlier version.
 - Build scripts: this repository at the commit in the image's `org.opencontainers.image.revision` label. The Dockerfiles hold every configure and CMake option.
 - Ubuntu packages: the source packages on [Launchpad](https://launchpad.net/ubuntu) for the versions listed in the SBOM. `apt-get source <package>=<version>` fetches a version that is still in the Ubuntu archive.
 - Alpine packages: Alpine has no source packages. For the versions listed in the SBOM, the source is the APKBUILD and patches in [aports](https://gitlab.alpinelinux.org/alpine/aports/-/tree/3.24-stable), branch `3.24-stable`, and the archives on [distfiles.alpinelinux.org](https://distfiles.alpinelinux.org/distfiles/v3.24/).
@@ -204,7 +212,7 @@ The default image adds Ghostscript, licensed under AGPL-3.0-or-later; see [rando
 
 Some formats, such as HEIC, may be covered by patents in some countries. Check what applies where you use them.
 
-The files in this repository are available under the MIT license, see [LICENSE](LICENSE).
+The files in this repository are available under the MIT license, see [LICENSE](LICENSE), except the patches in `patches/`, which come from ImageMagick and keep the ImageMagick License.
 
 ## Requesting a tool
 
