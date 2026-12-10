@@ -22,7 +22,6 @@ RUN apk add --no-cache \
       libwebp-dev \
       libxml2-dev \
       openjpeg-dev \
-      patch \
       pkgconf \
       scanelf \
       tiff-dev \
@@ -93,28 +92,10 @@ WORKDIR /src/ImageMagick
 # type-dejavu.xml.in replaces the upstream copy, whose entries point at
 # font files that do not exist. --without-gcc-arch stops configure from
 # tuning the build for the runner's CPU model.
-# patches/ holds upstream fixes that are not in a release yet. A patch the
-# release already contains is skipped with a notice and can be deleted;
-# once patches/ is empty, drop its mount here as well.
 RUN --mount=type=bind,source=type-dejavu.xml.in,target=/tmp/type-dejavu.xml.in \
-    --mount=type=bind,source=patches,target=/tmp/patches \
     set -eu; \
     tar -xJf "/src/ImageMagick-${VERSION}.tar.xz" --strip-components=1; \
     cp /tmp/type-dejavu.xml.in config/type-dejavu.xml.in; \
-    for p in /tmp/patches/*.patch; do \
-      [ -e "$p" ] || continue; \
-      if patch -p1 -N -F 0 --dry-run -i "$p" > /dev/null; then \
-        patch -p1 -N -F 0 -i "$p"; \
-        mkdir -p /out/usr/local/share/randomcontainers/imagemagick/patches; \
-        cp "$p" /out/usr/local/share/randomcontainers/imagemagick/patches/; \
-      elif patch -p1 -R -f -F 0 --dry-run -i "$p" > /dev/null; then \
-        echo "notice: ImageMagick ${VERSION} already contains ${p##*/}; delete it from patches/" >&2; \
-      else \
-        patch -p1 -N -F 0 --dry-run -i "$p" >&2 || true; \
-        echo "${p##*/} does not apply to ImageMagick ${VERSION}" >&2; \
-        exit 1; \
-      fi; \
-    done; \
     ./configure \
       --prefix=/usr/local \
       --disable-dependency-tracking \
@@ -165,18 +146,6 @@ RUN --mount=type=bind,source=runtime-deps.alpine,target=/tmp/runtime-deps.extra 
     cp LICENSE NOTICE "$meta/licenses/"; \
     cp /src/libde265/COPYING "$meta/licenses/COPYING.libde265"; \
     cp /src/libheif/COPYING "$meta/licenses/COPYING.libheif"; \
-    if [ -d "$meta/patches" ]; then \
-      { \
-        echo "randomcontainers changed these ImageMagick ${VERSION} source files before"; \
-        echo "building this image. The patches are in"; \
-        echo "/usr/local/share/randomcontainers/imagemagick/patches/, each with the"; \
-        echo "header of the upstream commit it was taken from."; \
-        echo; \
-        for p in "$meta"/patches/*.patch; do \
-          awk -v n="${p##*/}" '/^\+\+\+ b\// { sub(/^\+\+\+ b\//, ""); sub(/[ \t].*$/, ""); print $0 " (" n ")" }' "$p"; \
-        done; \
-      } > "$meta/licenses/CHANGES.ImageMagick"; \
-    fi; \
     echo "${VERSION}" > "$meta/version"; \
     printf '%s\n' \
       "https://github.com/ImageMagick/ImageMagick/releases/download/${VERSION}/ImageMagick-${VERSION}.tar.xz" \
@@ -199,10 +168,6 @@ RUN --mount=type=bind,source=runtime-deps.alpine,target=/tmp/runtime-deps.extra 
       echo "compiler: $(cc --version | head -n 1)"; \
       echo "libde265: ${LIBDE265_VERSION}"; \
       echo "libheif: ${LIBHEIF_VERSION}"; \
-      for p in "$meta"/patches/*.patch; do \
-        [ -e "$p" ] || continue; \
-        echo "patch: ${p##*/} sha256:$(sha256sum < "$p" | cut -d ' ' -f 1)"; \
-      done; \
       sed -n 's/^  \$ \(\.\/configure .*\)/\1/p' config.log; \
       cat /tmp/magick-version; \
     } > "$meta/buildinfo"; \
