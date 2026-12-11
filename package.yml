@@ -2,7 +2,7 @@ name: imagemagick
 title: ImageMagick
 summary: Converts and edits images, with JPEG, PNG, TIFF, WebP, HEIC, AVIF, JPEG XL, JPEG 2000 and camera raw support.
 homepage: https://imagemagick.org/
-license: ImageMagick AND LGPL-3.0-or-later
+license: ImageMagick AND LGPL-3.0-or-later AND BSD-3-Clause
 upstream:
   source: github-release
   repository: ImageMagick/ImageMagick
@@ -14,8 +14,12 @@ upstream:
   artifact:
     url: https://github.com/ImageMagick/ImageMagick/releases/download/{version}/ImageMagick-{version}.tar.xz
     sha256: c90991757eaff744e6a03be56a6ecbce5d72447f009b1e2e742edaabfab4137f
-  # HEIC and AVIF support. The hashes are the digests GitHub records for the
-  # release assets.
+  # HEIC and AVIF support from libde265 and libheif, JPEG XL support from
+  # libjxl. Move libjxl together with the same extra of the libvips image.
+  # The libde265 and libheif hashes are the digests GitHub records for the
+  # release assets. libjxl publishes no source tarball: its hash is that of
+  # GitHub's archive of the release tag, checked file by file against the
+  # tagged commit.
   extra-artifacts:
     libde265:
       version: 1.1.3
@@ -25,6 +29,10 @@ upstream:
       version: 1.23.5
       url: https://github.com/strukturag/libheif/releases/download/v{version}/libheif-{version}.tar.gz
       sha256: fd9036064c4432f0550d15072ddf34956a248279ee9aeaff0fba3fa0f77d8f1a
+    libjxl:
+      version: 0.13.0
+      url: https://github.com/libjxl/libjxl/archive/v{version}/libjxl-{version}.tar.gz
+      sha256: 24d18c9af2d1f5a17730b3f8d3f70a5c16e5ac303f5d9d5fe9dc00cf7ca82af2
 source-release: true
 image:
   entrypoint: [magick]
@@ -64,14 +72,25 @@ test:
     EOF
     test "$(magick blue.heic -format '%wx%h %[fx:p{32,24}.b>0.9 && p{32,24}.r<0.1]' info:)" = '64x48 1'
   - |
-    # libheif and libde265 are compiled into /usr/local/lib. The HEIC coder
-    # must load them from there, not from a distro package.
+    # libheif, libde265 and libjxl are compiled into /usr/local/lib. The HEIC
+    # and JXL coders must load them from there, not from a distro package.
     heic="$(find /usr/local/lib -path '*/coders/heic.so')"
     test -n "$heic"
     ldd "$heic" > heic-libs.txt
     for lib in libheif.so.1 libde265.so.0; do
       grep -Fq "$lib => /usr/local/lib/$lib " heic-libs.txt || { cat heic-libs.txt >&2; exit 1; }
     done
+    jxl="$(sed -n 's/^libjxl: //p' /usr/local/share/randomcontainers/imagemagick/buildinfo)"
+    test -n "$jxl" || { echo "buildinfo has no libjxl line" >&2; exit 1; }
+    coder="$(find /usr/local/lib -path '*/coders/jxl.so')"
+    test -n "$coder"
+    ldd "$coder" > jxl-libs.txt
+    for lib in "libjxl.so.${jxl%.*}" "libjxl_threads.so.${jxl%.*}" "libjxl_cms.so.${jxl%.*}"; do
+      grep -Fq "$lib => /usr/local/lib/$lib " jxl-libs.txt || { cat jxl-libs.txt >&2; exit 1; }
+    done
+    # The JXL coder registers the version of the libjxl it loaded.
+    magick -list format | grep -E '^ *JXL\*? ' > jxl-format.txt
+    grep -Fq "(libjxl $jxl)" jxl-format.txt || { echo "expected libjxl $jxl, got:" >&2; cat jxl-format.txt >&2; exit 1; }
   - |
     # The tests run as an arbitrary UID with HOME=/, so a fontconfig cache
     # problem shows up here as a warning on stderr.
