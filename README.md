@@ -166,7 +166,7 @@ The build downloads the source archives that ImageMagick, libheif and libde265 a
 
 ## Updates
 
-The project checks the [ImageMagick/ImageMagick](https://github.com/ImageMagick/ImageMagick) releases every 15 minutes and follows the 7.x series. A release is picked up once it is 24 hours old. The new version and the SHA-256 of its source archive are then committed to `package.yml` and the images are rebuilt. Only the newest release is built; tags of older versions stay as they were last built. ImageMagick 6 is not built.
+The project checks the [ImageMagick/ImageMagick](https://github.com/ImageMagick/ImageMagick) releases several times a day and follows the 7.x series. A release is picked up once it is 24 hours old. The new version and the SHA-256 of its source archive are then committed to `package.yml` and the images are rebuilt. Only the newest release is built; tags of older versions stay as they were last built. ImageMagick 6 is not built.
 
 The images of the current version are also rebuilt when the Ubuntu or Alpine base image changes, the default ones when a new Ghostscript image is published, and all of them at least every 7 days, so distro security fixes reach the current tags.
 
